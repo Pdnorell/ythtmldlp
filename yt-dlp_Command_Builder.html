@@ -1,0 +1,514 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>yt-dlp Command Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+/* ---------- COLOR TOKENS (light default) ---------- */
+:root{
+  --bg:#F4F6F7; --surface:#FFFFFF; --ink:#16212A; --muted:#5B6873; --line:#D7DEE3;
+  --accent:#1D6A82; --accent-ink:#FFFFFF; --accent-soft:#E1EEF2; --warn:#8A5200; --warn-soft:#FBF0DC;
+  --term:#0F1A21; --term-ink:#D7E6EC; --t-flag:#F0B85A; --t-val:#8FD3C1; --t-url:#9CC3FF; --t-cmd:#FFFFFF;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0E1519; --surface:#152026; --ink:#E4ECEF; --muted:#93A3AD; --line:#26363F;
+    --accent:#6FC0D8; --accent-ink:#06171D; --accent-soft:#17323B; --warn:#F0B85A; --warn-soft:#2E2413;
+    --term:#081014;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0E1519; --surface:#152026; --ink:#E4ECEF; --muted:#93A3AD; --line:#26363F;
+  --accent:#6FC0D8; --accent-ink:#06171D; --accent-soft:#17323B; --warn:#F0B85A; --warn-soft:#2E2413;
+  --term:#081014;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 56px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1{font-size:28px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 code{font-family:var(--mono);font-weight:600;color:var(--accent)}
+.lede{color:var(--muted);margin:4px 0 20px;max-width:65ch}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+.out{position:sticky;top:calc(12px + env(safe-area-inset-top,0px));display:grid;gap:14px}
+@media (max-width:900px){.out{position:static}}
+
+/* ---------- FORM ---------- */
+.form{display:grid;gap:14px}
+fieldset{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:14px;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+legend{font-weight:700;padding:0 6px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.hint{font-size:13px;color:var(--muted)}
+label.chk{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+label.chk input{margin-top:4px}
+.f{display:grid;gap:4px;min-width:0}
+.f > span{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+input[type=text],select,textarea{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 10px;width:100%;min-width:0}
+textarea{font-family:var(--mono);font-size:13px;resize:vertical;min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Segmented choice buttons (radio inputs styled as a switch) */
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;justify-self:start;max-width:100%}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:block;padding:7px 12px;font-weight:600;font-size:14px;border-right:1px solid var(--line)}
+.seg label:last-child span{border-right:0}
+.seg input:checked + span{background:var(--accent);color:var(--accent-ink)}
+.seg input:focus-visible + span{outline:3px solid var(--accent);outline-offset:-3px}
+
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.pbtn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;cursor:pointer;text-align:left;display:grid;gap:1px}
+.pbtn b{font-size:14px}
+.pbtn small{color:var(--muted);font-size:12px}
+.pbtn:hover{border-color:var(--accent)}
+
+/* ---------- OUTPUT ---------- */
+.term{background:var(--term);color:var(--term-ink);border-radius:10px;padding:14px;display:grid;gap:10px}
+.termhead{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#93A3AD;font-size:13px}
+.cmd{font-family:var(--mono);font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;user-select:all}
+.cmd .c{color:var(--t-cmd);font-weight:600}
+.cmd .fl{color:var(--t-flag)}
+.cmd .v{color:var(--t-val)}
+.cmd .u{color:var(--t-url)}
+.copy{border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:7px;padding:8px 14px;cursor:pointer}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px}
+.panel h2{font-size:16px;margin:0}
+.explain{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}
+.explain dt{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600;overflow-wrap:anywhere;max-width:22ch}
+.explain dd{margin:0;font-size:14px}
+.warns{display:grid;gap:6px}
+.warn{background:var(--warn-soft);color:var(--ink);border-left:3px solid var(--warn);padding:8px 10px;border-radius:4px;font-size:14px}
+.mini{font-family:var(--mono);font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;gap:8px;align-items:center;overflow-wrap:anywhere}
+.mini button{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:2px 8px;cursor:pointer;font-family:var(--body);font-size:12px;flex:none}
+.fixes{display:grid;gap:6px}
+/* Setup box: dark like the main command, with its own copy button */
+.setup{background:var(--term);color:var(--term-ink);border-radius:8px;padding:12px;display:grid;gap:10px}
+.setup pre{font-family:var(--mono);font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.setup .copy{justify-self:start}
+</style>
+
+<div class="wrap">
+  <h1><code>yt-dlp</code> Command Builder</h1>
+  <p class="lede">Paste a link, pick what you want, then copy the command into your terminal. Nothing downloads from this page. yt-dlp does the work on your computer.</p>
+
+  <div class="grid">
+    <!-- ================= LEFT: choices ================= -->
+    <form class="form" id="form" autocomplete="off">
+      <fieldset>
+        <legend>Quick picks</legend>
+        <div class="presets">
+          <button class="pbtn" type="button" data-preset="listen"><b>Listening recording</b><small>MP3, best quality</small></button>
+          <button class="pbtn" type="button" data-preset="project"><b>Video for the projector</b><small>720p MP4 that plays anywhere</small></button>
+          <button class="pbtn" type="button" data-preset="clip"><b>One section only</b><small>MP3 clip from 1:30 to 3:45</small></button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your computer</legend>
+        <div class="seg" role="radiogroup" aria-label="Terminal">
+          <label><input type="radio" name="shell" id="sh-ps" value="ps" checked><span>Windows: PowerShell</span></label>
+          <label><input type="radio" name="shell" id="sh-cmd" value="cmd"><span>Windows: Command Prompt</span></label>
+          <label><input type="radio" name="shell" id="sh-sh" value="sh"><span>Mac / Linux</span></label>
+        </div>
+        <p class="hint">Not sure on Windows? If the window title says "PowerShell" or "Terminal", pick PowerShell.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>First time on this computer? Run setup</legend>
+        <p class="hint" style="margin:0">This installs or updates yt-dlp, ffmpeg and Deno, then checks each one. Run it once, and again any time downloads stop working. It can take a few minutes.</p>
+        <button class="copy" id="setupCopy" type="button" style="justify-self:start">Copy setup command</button>
+        <!-- The full script stays folded so it doesn't push the rest of the form down -->
+        <details>
+          <summary class="hint" style="cursor:pointer">Show what it runs</summary>
+          <div class="setup" style="margin-top:8px"><pre id="setupCmd"></pre></div>
+        </details>
+        <p class="hint" id="setupNote" style="margin:0"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Links</legend>
+        <label class="f"><span>One link per line</span>
+          <textarea id="urls" rows="3" spellcheck="false">https://www.youtube.com/watch?v=EXAMPLE123</textarea>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>What to save</legend>
+        <div class="seg" role="radiogroup" aria-label="Type">
+          <label><input type="radio" name="kind" id="k-video" value="video" checked><span>Video</span></label>
+          <label><input type="radio" name="kind" id="k-audio" value="audio"><span>Audio only</span></label>
+        </div>
+        <div id="videoOpts" class="two">
+          <label class="f"><span>Max quality</span>
+            <select id="res">
+              <option value="best">Best available</option>
+              <option value="1080">1080p</option>
+              <option value="720" selected>720p</option>
+              <option value="480">480p (small files)</option>
+            </select>
+          </label>
+          <label class="chk" style="align-self:end"><input type="checkbox" id="compat" checked> <span>Plays anywhere (MP4, H.264). Best for PowerPoint and school laptops.</span></label>
+        </div>
+        <div id="audioOpts" class="two" hidden>
+          <label class="f"><span>Format</span>
+            <select id="afmt">
+              <option value="mp3" selected>MP3 (works everywhere)</option>
+              <option value="m4a">M4A (smaller, Apple friendly)</option>
+              <option value="wav">WAV (for editing, big files)</option>
+            </select>
+          </label>
+          <label class="f" id="aqWrap"><span>MP3 quality</span>
+            <select id="aq">
+              <option value="0" selected>Best (variable, about 245 kbps)</option>
+              <option value="320K">320 kbps</option>
+              <option value="192K">192 kbps</option>
+              <option value="128K">128 kbps (smallest)</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Trim to one section (optional)</legend>
+        <div class="two">
+          <label class="f"><span>Start</span><input type="text" id="tStart" placeholder="1:30" inputmode="numeric"></label>
+          <label class="f"><span>End</span><input type="text" id="tEnd" placeholder="3:45 (blank = to the end)" inputmode="numeric"></label>
+        </div>
+        <label class="chk" id="exactWrap"><input type="checkbox" id="exact"> <span>Exact cut for video. Slower, but it won't start a few seconds early.</span></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Playlists</legend>
+        <div class="seg" role="radiogroup" aria-label="Playlist">
+          <label><input type="radio" name="pl" id="pl-one" value="one" checked><span>Just this video</span></label>
+          <label><input type="radio" name="pl" id="pl-all" value="all"><span>Whole playlist</span></label>
+        </div>
+        <p class="hint">Whole playlist numbers the files (01, 02, 03) in playlist order.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Save to</legend>
+        <label class="f"><span>Folder</span><input type="text" id="folder" value="~/Downloads/Band Music" spellcheck="false"></label>
+        <p class="hint"><code>~</code> means your user folder on any computer. Leave it blank to save wherever the terminal is open.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Extras</legend>
+        <label class="chk"><input type="checkbox" id="meta" checked> <span>Add cover art and title info to the file</span></label>
+        <label class="chk"><input type="checkbox" id="simple"> <span>Simple file names (no spaces or symbols)</span></label>
+        <label class="chk" id="subsWrap"><input type="checkbox" id="subs"> <span>English captions inside the video</span></label>
+      </fieldset>
+    </form>
+
+    <!-- ================= RIGHT: the command ================= -->
+    <div class="out">
+      <div class="term">
+        <div class="termhead"><span id="shellName">PowerShell</span><button class="copy" id="copyBtn" type="button">Copy command</button></div>
+        <pre class="cmd" id="cmd"></pre>
+      </div>
+      <div class="warns" id="warns"></div>
+      <div class="panel">
+        <h2>What each part does</h2>
+        <dl class="explain" id="explain"></dl>
+      </div>
+      <div class="panel">
+        <h2>If it stops working</h2>
+        <p class="hint" style="margin:0">Most errors mean yt-dlp is out of date. YouTube changes often, so update first. Use the line that matches how you installed it.</p>
+        <div class="fixes" id="fixes"></div>
+        <p class="hint" style="margin:0">Check what's installed: <code>yt-dlp --version</code>, <code>ffmpeg -version</code> and <code>deno --version</code>. Converting, trimming and merging need ffmpeg. YouTube needs Deno, or some videos fail or only show low quality.</p>
+        <p class="hint" style="margin:0"><b>"yt-dlp is not recognized" or "command not found"?</b> Close the terminal, open a new one and try again. Still failing? Run the setup above. If you use a downloaded yt-dlp.exe, open the terminal in the same folder as the file and type <code>.\yt-dlp</code> instead of <code>yt-dlp</code>.</p>
+        <p class="hint" style="margin:0"><b>Setup says "winget" or "brew" is not recognized, or access is denied?</b> Your computer can't install programs this way. On a school laptop, ask IT to install yt-dlp, ffmpeg and Deno for you.</p>
+      </div>
+      <p class="hint">Only download what you have the right to use. YouTube's terms limit downloading, and copyrighted recordings are for your own teaching, not reposting.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   yt-dlp COMMAND BUILDER
+   Reads the form, builds a list of "parts" (each with a plain
+   English note), then shows them as one command to copy.
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const val = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+
+// ---------- Quoting: each terminal needs text wrapped differently ----------
+function q(text, shell) {
+  if (/^[A-Za-z0-9.]+$/.test(text)) return text;                         // simple words like mp3 need no quotes
+  if (shell === "ps") return "'" + text.replace(/'/g, "''") + "'";      // PowerShell: '...' and '' for a quote
+  if (shell === "cmd") return '"' + text.replace(/"/g, "") + '"';        // Command Prompt: "..." (no quotes inside)
+  return "'" + text.replace(/'/g, "'\\''") + "'";                         // Mac/Linux: '...'
+}
+
+// Turn "1:30" or "90" into a clean time. Returns "" if blank, null if it can't be read.
+function cleanTime(t) {
+  t = t.trim();
+  if (!t) return "";
+  if (!/^\d+(:\d{1,2}){0,2}(\.\d+)?$/.test(t)) return null;
+  return t;
+}
+
+// ---------- Build the command ----------
+function build() {
+  const shell = val("shell");
+  const kind = val("kind");
+  const parts = [];   // each part: { text, cls, note }
+  const warns = [];
+  const add = (flag, value, note) => parts.push({ flag, value, note });
+
+  // Show only the options that apply
+  $("videoOpts").hidden = kind !== "video";
+  $("audioOpts").hidden = kind !== "audio";
+  $("aqWrap").hidden = !(kind === "audio" && $("afmt").value === "mp3");
+  $("subsWrap").hidden = kind !== "video";
+  $("exactWrap").hidden = kind !== "video";
+
+  // --- Video or audio ---
+  if (kind === "video") {
+    const res = $("res").value;
+    const sort = [];
+    if (res !== "best") sort.push("res:" + res);
+    if ($("compat").checked) sort.push("vcodec:h264", "acodec:m4a");
+    if (sort.length) add("-S", sort.join(","),
+      (res !== "best" ? `Pick the best version up to ${res}p` : "Pick the best version") +
+      ($("compat").checked ? ", preferring H.264 video and AAC audio so it plays on any computer." : "."));
+    if ($("compat").checked) add("--merge-output-format", "mp4", "Save the finished video as an .mp4 file.");
+    if ($("subs").checked) {
+      add("--write-subs", null, "Download captions if the video has them.");
+      add("--sub-langs", "en.*", "Only English captions.");
+      add("--embed-subs", null, "Put the captions inside the video file.");
+    }
+  } else {
+    const f = $("afmt").value;
+    add("-x", null, "Keep the audio only.");
+    add("--audio-format", f, `Convert the audio to ${f.toUpperCase()}.`);
+    if (f === "mp3") add("--audio-quality", $("aq").value,
+      $("aq").value === "0" ? "Best MP3 quality (variable bit rate)." : `MP3 at ${$("aq").value.replace("K", "")} kbps.`);
+    if (f === "wav") warns.push("WAV files are about 10 MB per minute. A 6-minute piece is around 60 MB.");
+  }
+
+  // --- Trim ---
+  const s = cleanTime($("tStart").value), e = cleanTime($("tEnd").value);
+  if (s === null || e === null) {
+    warns.push("Times need to look like 90, 1:30 or 1:02:15. Fix the trim box and the trim part will come back.");
+  } else if (s || e) {
+    const range = `*${s || "0"}-${e || "inf"}`;
+    add("--download-sections", range, `Only download from ${s || "the start"} to ${e || "the end"}.`);
+    if (kind === "video" && $("exact").checked) add("--force-keyframes-at-cuts", null, "Cut exactly at those times (re-encodes, so it's slower).");
+  }
+
+  // --- Playlist ---
+  const all = val("pl") === "all";
+  add(all ? "--yes-playlist" : "--no-playlist", null,
+    all ? "If the link is a playlist, download every video in it." : "If the link is inside a playlist, only grab this one video.");
+
+  // --- Where and how to name ---
+  const folder = $("folder").value.trim();
+  if (folder) add("-P", folder, `Save into this folder (${folder}). It gets created if it doesn't exist.`);
+  const tmpl = all ? "%(playlist_index)02d - %(title)s.%(ext)s" : "%(title)s.%(ext)s";
+  add("-o", tmpl, all ? "Name each file like \"03 - Title of the video\"." : "Name the file after the video's title.");
+
+  // --- Extras ---
+  if ($("meta").checked) {
+    // WAV files can't hold cover art, so skip the thumbnail for WAV (yt-dlp would error)
+    const isWav = kind === "audio" && $("afmt").value === "wav";
+    if (!isWav) add("--embed-thumbnail", null, "Add the video's thumbnail as cover art.");
+    add("--embed-metadata", null, "Add the title and channel info to the file.");
+  }
+  if ($("simple").checked) add("--restrict-filenames", null, "Use plain file names with no spaces or special characters.");
+
+  // --- Links ---
+  const urls = $("urls").value.split(/\s+/).map((u) => u.trim()).filter(Boolean);
+  const bad = urls.filter((u) => !/^https?:\/\//i.test(u));
+  if (!urls.length) warns.push("Paste at least one link.");
+  if (bad.length) warns.push(`This doesn't look like a web link: ${bad[0]}. Links start with https://`);
+  if (urls.some((u) => /EXAMPLE123/.test(u))) warns.push("That's a sample link. Swap in your own.");
+
+  // Needs ffmpeg?
+  // Video settings only count when Video is picked
+  const needsFfmpeg = kind === "audio" || (s || e) || $("meta").checked ||
+    (kind === "video" && ($("compat").checked || $("res").value !== "best"));
+  if (needsFfmpeg) warns.push("This command needs ffmpeg installed. Run ffmpeg -version to check.");
+
+  render(shell, parts, urls, warns);
+}
+
+// ---------- Show the command, the notes and the warnings ----------
+function render(shell, parts, urls, warns) {
+  const pre = $("cmd");
+  pre.replaceChildren();
+  const span = (text, cls) => { const el = document.createElement("span"); el.className = cls; el.textContent = text; return el; };
+  let plain = "yt-dlp";
+  pre.append(span("yt-dlp", "c"));
+  parts.forEach((p) => {
+    pre.append(" ", span(p.flag, "fl"));
+    plain += " " + p.flag;
+    if (p.value !== null) {
+      const v = q(p.value, shell);
+      pre.append(" ", span(v, "v"));
+      plain += " " + v;
+    }
+  });
+  urls.forEach((u) => {
+    const v = q(u, shell);
+    pre.append(" ", span(v, "u"));
+    plain += " " + v;
+  });
+  pre.dataset.plain = plain;
+  $("shellName").textContent = { ps: "PowerShell", cmd: "Command Prompt", sh: "Terminal (Mac or Linux)" }[shell];
+
+  // Plain-English list
+  const dl = $("explain");
+  dl.replaceChildren();
+  parts.forEach((p) => {
+    const dt = document.createElement("dt"); dt.textContent = p.flag;
+    const dd = document.createElement("dd"); dd.textContent = p.note;
+    dl.append(dt, dd);
+  });
+  if (urls.length) {
+    const dt = document.createElement("dt"); dt.textContent = "the link" + (urls.length > 1 ? "s" : "");
+    const dd = document.createElement("dd"); dd.textContent = urls.length > 1 ? `The ${urls.length} videos to download.` : "The video to download.";
+    dl.append(dt, dd);
+  }
+
+  // Warnings
+  const w = $("warns");
+  w.replaceChildren(...warns.map((t) => { const d = document.createElement("div"); d.className = "warn"; d.textContent = t; return d; }));
+
+  // Update commands for this computer
+  // Last row installs Deno, which yt-dlp needs for YouTube
+  const fixes = shell === "sh"
+    ? [["Homebrew (Mac)", "brew upgrade yt-dlp"], ["pip", "python3 -m pip install -U yt-dlp"], ["Downloaded file", "yt-dlp -U"], ["Install Deno (Mac, needed for YouTube)", "brew install deno"]]
+    : [["winget", "winget upgrade yt-dlp.yt-dlp"], ["pip", "py -m pip install -U yt-dlp"], ["Downloaded yt-dlp.exe", "yt-dlp -U"], ["Install Deno (needed for YouTube)", "winget install DenoLand.Deno"]];
+  $("fixes").replaceChildren(...fixes.map(([how, c]) => {
+    const row = document.createElement("div"); row.className = "mini";
+    const t = document.createElement("span"); t.textContent = c; t.title = how;
+    const lab = document.createElement("span"); lab.className = "hint"; lab.style.fontFamily = "var(--body)"; lab.textContent = how;
+    const left = document.createElement("div"); left.style.display = "grid"; left.append(lab, t);
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy";
+    b.onclick = () => copyText(c, b);
+    row.append(left, b);
+    return row;
+  }));
+
+  renderSetup(shell);
+  saveSettings();
+}
+
+// ---------- Setup command for this computer ----------
+// Windows uses winget (built into Windows 10 and 11). Mac uses Homebrew.
+const WG = " --accept-source-agreements --accept-package-agreements";   // skips the "do you agree?" questions
+const SETUP = {
+  ps: [
+    "# Install or update yt-dlp",
+    "winget install -e --id yt-dlp.yt-dlp" + WG,
+    "# Let this window see newly installed programs",
+    "$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')",
+    "# Add ffmpeg and Deno only if they're missing",
+    "if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { winget install -e --id Gyan.FFmpeg" + WG + " }",
+    "if (-not (Get-Command deno -ErrorAction SilentlyContinue)) { winget install -e --id DenoLand.Deno" + WG + " }",
+    "$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')",
+    "# Check each one",
+    "foreach ($t in 'yt-dlp','ffmpeg','deno') { if (Get-Command $t -ErrorAction SilentlyContinue) { \"$t is ready\" } else { \"$t is MISSING\" } }",
+    "yt-dlp --version"
+  ],
+  cmd: [
+    "winget install -e --id yt-dlp.yt-dlp" + WG,
+    "where ffmpeg >nul 2>nul || winget install -e --id Gyan.FFmpeg" + WG,
+    "where deno >nul 2>nul || winget install -e --id DenoLand.Deno" + WG,
+    "echo Done. Close this window, open a new Command Prompt, and type: yt-dlp --version"
+  ],
+  // No # comments here: the Mac terminal (zsh) treats them as commands
+  sh: [
+    "brew install yt-dlp ffmpeg deno",
+    "brew upgrade yt-dlp ffmpeg deno",
+    "for t in yt-dlp ffmpeg deno; do command -v \"$t\" >/dev/null && echo \"$t is ready\" || echo \"$t is MISSING\"; done",
+    "yt-dlp --version"
+  ]
+};
+const SETUP_NOTE = {
+  ps: "Paste it into PowerShell and press Enter. If Windows asks whether to paste several lines, choose Paste anyway. At the end, all three tools should say \"is ready\".",
+  cmd: "Paste it into Command Prompt. When it finishes, close the window and open a new one so Windows can find the new programs.",
+  sh: "Needs Homebrew. If you see \"brew: command not found\", install Homebrew from brew.sh first. \"Already installed\" warnings are fine. Every tool should say \"is ready\"."
+};
+function renderSetup(shell) {
+  $("setupCmd").textContent = SETUP[shell].join("\n");
+  $("setupNote").textContent = SETUP_NOTE[shell];
+}
+$("setupCopy").onclick = () => copyText(SETUP[val("shell")].join("\n"), $("setupCopy"), $("setupCmd"));
+
+// ---------- Copy to clipboard (falls back to selecting the text) ----------
+function copyText(text, btn, box = $("cmd")) {   // box = what to highlight if copying is blocked
+  const old = btn.textContent;
+  navigator.clipboard?.writeText(text).then(() => {
+    btn.textContent = "Copied";
+    setTimeout(() => (btn.textContent = old), 1500);
+  }).catch(() => {
+    const r = document.createRange(); r.selectNodeContents(box);
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    btn.textContent = "Press Ctrl+C";
+    setTimeout(() => (btn.textContent = old), 2500);
+  });
+}
+$("copyBtn").onclick = () => copyText($("cmd").dataset.plain, $("copyBtn"));
+
+// ---------- Quick picks ----------
+const PRESETS = {
+  // exact and simple are set to false so old choices don't carry over
+  listen:  { kind: "audio", afmt: "mp3", aq: "0", tStart: "", tEnd: "", pl: "one", meta: true, exact: false, simple: false },
+  project: { kind: "video", res: "720", compat: true, tStart: "", tEnd: "", pl: "one", meta: true, subs: false, exact: false, simple: false },
+  clip:    { kind: "audio", afmt: "mp3", aq: "0", tStart: "1:30", tEnd: "3:45", pl: "one", meta: true, exact: false, simple: false }
+};
+document.querySelectorAll("[data-preset]").forEach((b) => b.onclick = () => {
+  const p = PRESETS[b.dataset.preset];
+  $("k-" + p.kind).checked = true;
+  $("pl-" + p.pl).checked = true;
+  ["afmt", "aq", "res", "tStart", "tEnd"].forEach((k) => { if (k in p) $(k).value = p[k]; });
+  ["compat", "meta", "subs", "exact", "simple"].forEach((k) => { if (k in p) $(k).checked = p[k]; });
+  build();
+});
+
+// ---------- Remember your last choices on this computer ----------
+const FIELDS = ["urls", "res", "afmt", "aq", "tStart", "tEnd", "folder"];
+const CHECKS = ["compat", "exact", "meta", "simple", "subs"];
+function saveSettings() {
+  try {
+    const s = { shell: val("shell"), kind: val("kind"), pl: val("pl") };
+    FIELDS.forEach((k) => (s[k] = $(k).value));
+    CHECKS.forEach((k) => (s[k] = $(k).checked));
+    localStorage.setItem("ytb-settings", JSON.stringify(s));
+  } catch (e) {}
+}
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem("ytb-settings") || "null");
+    if (!s) return;
+    const ids = { ps: "sh-ps", cmd: "sh-cmd", sh: "sh-sh" };
+    if (ids[s.shell]) $(ids[s.shell]).checked = true;
+    if (s.kind) $("k-" + s.kind).checked = true;
+    if (s.pl) $("pl-" + s.pl).checked = true;
+    FIELDS.forEach((k) => { if (typeof s[k] === "string") $(k).value = s[k]; });
+    CHECKS.forEach((k) => { if (typeof s[k] === "boolean") $(k).checked = s[k]; });
+  } catch (e) {}
+}
+
+// Rebuild whenever anything changes
+$("form").addEventListener("input", build);
+$("form").addEventListener("change", build);
+$("form").addEventListener("submit", (e) => e.preventDefault());
+// Default to Mac/Linux if this looks like a Mac
+if (/Mac|Linux/.test(navigator.platform || "") && !/Win/.test(navigator.platform || "")) $("sh-sh").checked = true;
+loadSettings();
+build();
+</script>
+
+</body></html>
