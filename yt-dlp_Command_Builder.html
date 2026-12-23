@@ -136,7 +136,7 @@ details.more .inner{display:grid;gap:14px}
       <!-- STEP 2: filled in by renderSetup() for the chosen computer -->
       <fieldset>
         <legend><span class="num">2</span>Set up (first time only)</legend>
-        <p class="hint" style="margin:0">Already did this on this computer? Skip to step 3. Run it again if downloads stop working, since it also updates everything.</p>
+        <p class="hint" style="margin:0">Already did this on this computer? Skip to step 3. Run it again if downloads stop working, since it also updates everything. Also run it again if you set up before files went to the Desktop.</p>
         <ol class="steps" id="setupSteps"></ol>
         <!-- This button gets moved into step b of the list above -->
         <button class="copy" id="setupCopy" type="button">Copy setup command</button>
@@ -144,7 +144,7 @@ details.more .inner{display:grid;gap:14px}
           <summary class="hint">Show what the setup command does</summary>
           <div class="setupbox"><pre id="setupCmd"></pre></div>
         </details>
-        <p class="hint" style="margin:0">Setup makes a folder named <code>yt-dlp</code> in your user folder and puts three free programs in it: yt-dlp (does the downloading), ffmpeg (converts and trims) and Deno (YouTube needs it). To remove them, delete that folder.</p>
+        <p class="hint" style="margin:0">Your downloads go to a <b>YTDLP</b> folder on your Desktop. The programs stay out of sight: setup makes a folder named <code>yt-dlp</code> in your user folder and puts three free programs in it: yt-dlp (does the downloading), ffmpeg (converts and trims) and Deno (YouTube needs it). To remove them, delete that folder.</p>
       </fieldset>
 
       <!-- STEP 3 -->
@@ -222,8 +222,8 @@ details.more .inner{display:grid;gap:14px}
               <p class="hint" style="margin:0">Whole playlist numbers the files (01, 02, 03) in playlist order.</p>
             </div>
 
-            <label class="f"><span>Save into this folder</span><input type="text" id="folder" value="~/Downloads/Band Music" spellcheck="false"></label>
-            <p class="hint" style="margin:-8px 0 0"><code>~</code> means your user folder. The folder gets made if it doesn't exist.</p>
+            <label class="f"><span>Save into this folder</span><input type="text" id="folder" value="" placeholder="Leave blank for the YTDLP folder on your Desktop" spellcheck="false"></label>
+            <p class="hint" style="margin:-8px 0 0">Leave it blank and files go to the <b>YTDLP</b> folder on your Desktop. To use a different folder, type it here. <code>~</code> means your user folder. The folder gets made if it doesn't exist.</p>
 
             <div class="f">
               <p class="sub" style="margin:0">Extras</p>
@@ -256,7 +256,7 @@ details.more .inner{display:grid;gap:14px}
           <span>Setup hasn't been done on this computer yet. Do step 2, then try again.</span>
         </div>
         <div class="prob">
-          <b>"blocked by your system administrator" or "This app has been blocked"</b>
+          <b>"blocked by group policy", "blocked by your system administrator" or "This app has been blocked"</b>
           <span>Your work computer won't run programs IT hasn't approved. Do steps 1 to 5 on a personal computer instead, then move the finished file over with OneDrive or a USB drive.</span>
         </div>
         <div class="prob">
@@ -321,7 +321,9 @@ tar.exe -xf deno.zip
 Remove-Item ffmpeg.zip, deno.zip -ErrorAction SilentlyContinue
 # Write a settings file so yt-dlp finds ffmpeg and Deno by itself
 $p = $d.Replace('\', '/')
-[IO.File]::WriteAllText("$d\yt-dlp.conf", '--ffmpeg-location "' + $p + '"' + [char]10 + '--js-runtimes "deno:' + $p + '/deno.exe"' + [char]10)
+# Find your real Desktop (it may be inside OneDrive). Downloads go to a YTDLP folder there.
+$k = [Environment]::GetFolderPath('Desktop').Replace('\', '/') + '/YTDLP'
+[IO.File]::WriteAllText("$d\yt-dlp.conf", '--ffmpeg-location "' + $p + '"' + [char]10 + '--js-runtimes "deno:' + $p + '/deno.exe"' + [char]10 + '-P "' + $k + '"' + [char]10)
 # Check each one
 foreach ($t in 'yt-dlp','ffmpeg','ffprobe','deno') { if (Test-Path "$d\$t.exe") { "$t is ready" } else { "$t is MISSING" } }
 .\yt-dlp.exe --version`,
@@ -335,7 +337,8 @@ tar -xf ffmpeg.zip --strip-components 2 ffmpeg-master-latest-win64-gpl/bin/ffmpe
 curl -L --fail -o deno.zip https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
 tar -xf deno.zip
 del ffmpeg.zip deno.zip
-(echo --ffmpeg-location "%USERPROFILE:\=/%/yt-dlp"& echo --js-runtimes "deno:%USERPROFILE:\=/%/yt-dlp/deno.exe")> yt-dlp.conf
+for /f "tokens=2,*" %a in ('reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders" /v Desktop') do @set "DESK=%b"
+(echo --ffmpeg-location "%USERPROFILE:\=/%/yt-dlp"& echo --js-runtimes "deno:%USERPROFILE:\=/%/yt-dlp/deno.exe"& echo -P "%DESK:\=/%/YTDLP")> yt-dlp.conf
 for %t in (yt-dlp ffmpeg ffprobe deno) do @if exist %t.exe (echo %t is ready) else (echo %t is MISSING)
 yt-dlp.exe --version`,
 
@@ -347,7 +350,7 @@ curl -L --fail -o ffmpeg.zip "https://ffmpeg.martin-riedl.de/redirect/latest/mac
 curl -L --fail -o ffprobe.zip "https://ffmpeg.martin-riedl.de/redirect/latest/macos/$(uname -m | sed s/x86_64/amd64/)/release/ffprobe.zip"
 curl -L --fail -o deno.zip "https://github.com/denoland/deno/releases/latest/download/deno-$(uname -m | sed s/arm64/aarch64/)-apple-darwin.zip"
 unzip -oq ffmpeg.zip && unzip -oq ffprobe.zip && unzip -oq deno.zip && rm -f ffmpeg.zip ffprobe.zip deno.zip
-printf -- '--ffmpeg-location "%s"\n--js-runtimes "deno:%s/deno"\n' "$PWD" "$PWD" > yt-dlp.conf
+printf -- '--ffmpeg-location "%s"\n--js-runtimes "deno:%s/deno"\n-P "%s"\n' "$PWD" "$PWD" "$HOME/Desktop/YTDLP" > yt-dlp.conf
 for t in yt-dlp ffmpeg ffprobe deno; do [ -x "$t" ] && echo "$t is ready" || echo "$t is MISSING"; done
 ./yt-dlp --version`
 };
@@ -391,7 +394,7 @@ function cleanTime(t) {
 
 // Say where the file ends up in plain words, e.g. "your user folder › Downloads › Band Music"
 function whereSaved(folder) {
-  if (!folder) return "the folder the window was open in (usually your user folder)";
+  if (!folder) return "the YTDLP folder on your Desktop";   // setup writes this into yt-dlp.conf
   const rest = folder.replace(/^~[\\/]?/, "");
   const parts = rest.split(/[\\/]/).filter(Boolean);
   return rest !== folder ? ["your user folder", ...parts].join(" › ") : folder;
