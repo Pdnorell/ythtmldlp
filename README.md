@@ -6,7 +6,7 @@ A web page that writes [yt-dlp](https://github.com/yt-dlp/yt-dlp) commands for y
 
 ## How to use it
 
-1. Download `yt-dlp_Command_Builder.html` and open it in your browser.
+1. Download `index.html` and open it in your browser.
 2. Follow the 5 steps on the page.
 
 Steps 1 and 2 are only needed the first time on each computer. Your files show up in a `YTDLP` folder on your Desktop.
@@ -45,7 +45,7 @@ The page has a section called "If something goes wrong" that covers the common e
 
 ## Changing the page
 
-Everything is in one file, `yt-dlp_Command_Builder.html`. There's nothing to build. Edit it in VS Code, save, and refresh your browser. The code has comments. Search for these names to find each part:
+Everything is in one file, `index.html`. There's nothing to build. Edit it in VS Code, save, and refresh your browser. The code has comments. Search for these names to find each part:
 
 | Search for | What it controls |
 | --- | --- |
